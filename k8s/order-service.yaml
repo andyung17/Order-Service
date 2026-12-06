@@ -1,4 +1,8 @@
-name: order-service
+# Deployment for Order Service
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: order-service
 
 on:
   push:
