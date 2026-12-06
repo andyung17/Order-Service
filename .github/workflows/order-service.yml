@@ -1,17 +1,9 @@
-# Save as: .github/workflows/order-service.yml
-# Copy this file for each component and change: name, paths, IMAGE name,
-# build context, manifest file, and the deployment/container names.
-
 name: order-service
 
 on:
   push:
     branches: [main]
-    paths:
-      - "Order-Service/**"
-      - "Deployment Files/order-service.yaml"
-      - ".github/workflows/order-service.yml"
-  workflow_dispatch: # lets you run it manually from the Actions tab
+  workflow_dispatch:
 
 env:
   IMAGE: ${{ secrets.DOCKERHUB_USERNAME }}/order-service
@@ -32,25 +24,20 @@ jobs:
       - name: Build and push image
         uses: docker/build-push-action@v6
         with:
-          context: ./Order-Service
+          context: .
           push: true
           tags: |
             ${{ env.IMAGE }}:${{ github.sha }}
             ${{ env.IMAGE }}:finalproject
 
-      - name: Log in to Azure
-        uses: azure/login@v2
+      - name: Set up kubectl context
+        uses: azure/k8s-set-context@v4
         with:
-          creds: ${{ secrets.AZURE_CREDENTIALS }}
-
-      - name: Connect to AKS
-        uses: azure/aks-set-context@v4
-        with:
-          resource-group: ${{ secrets.AKS_RESOURCE_GROUP }}
-          cluster-name: ${{ secrets.AKS_CLUSTER_NAME }}
+          method: kubeconfig
+          kubeconfig: ${{ secrets.KUBE_CONFIG }}
 
       - name: Deploy to AKS
         run: |
-          kubectl apply -f "Deployment Files/order-service.yaml"
+          kubectl apply -f k8s/order-service.yaml
           kubectl set image deployment/order-service order-service=${{ env.IMAGE }}:${{ github.sha }}
           kubectl rollout status deployment/order-service --timeout=180s
